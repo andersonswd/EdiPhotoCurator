@@ -14,3 +14,5 @@ uma sequência, rode a Auto-Triagem de novo e confira as rejeitadas.
 Sem mudança no esquema do banco.
 
 Infraestrutura: versões travadas (`requirements.lock.txt`, usado pelo `run.bat`), `.gitignore` e testes no Windows pelo GitHub Actions.
+
+Testes no Windows: lançador seguro para `spawn` e `run_all` que encerra testes travados junto com seus processos.

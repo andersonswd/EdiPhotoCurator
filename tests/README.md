@@ -18,3 +18,9 @@ o desfazer, a recuperação de diários e o `snapshot()` do orquestrador (app/or
 `python -m tests.test_reliability` (0.12) prova, com quedas reais e falhas simuladas, a recuperação de organização/XMP/ingestão,
 configurações e banco corrompidos, migração atômica e trava de instância única. `python -m tests.test_close_guard` cobre a
 confirmação ao fechar durante uma tarefa de disco.
+
+## Windows
+
+Rode os testes pelo `run_all` (um só: `python -m tests.run_all nome_do_teste`). Testes sem
+`if __name__ == "__main__":` travam no Windows se chamados direto com a análise paralela; o `run_all` os lança
+por `tests/_runner.py`. Ao escrever um teste novo, coloque a proteção.

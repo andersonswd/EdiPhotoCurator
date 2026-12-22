@@ -6,8 +6,10 @@
 Código de saída 0 só se tudo passar. Cada teste continua executável sozinho: python -m tests.<nome>.
 """
 import os
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -21,6 +23,35 @@ def discover():
     return names
 
 
+def kill_tree(proc):
+    """Encerra o teste E os processos que ele criou (um filho órfão mantinha a execução presa)."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    proc.wait()
+
+
+def run_test(name, env):
+    """-> (código de saída | None se estourou o tempo, saída). Usa arquivo, não pipe: um processo neto que
+    sobreviva não consegue prender a leitura."""
+    with tempfile.TemporaryFile() as out:
+        guarded = 'if __name__ == "__main__":' in (ROOT / "tests" / f"{name}.py").read_text(encoding="utf-8")
+        target = [f"tests.{name}"] if guarded else ["tests._runner", name]     # ver tests/_runner.py
+        proc = subprocess.Popen([sys.executable, "-m", *target], cwd=ROOT, env=env, stdout=out,
+                                stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            code = proc.wait(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            kill_tree(proc)
+            code = None
+        out.seek(0)
+        return code, out.read().decode("utf-8", errors="replace")
+
+
 def main(argv):
     fast = "--fast" in argv
     filters = [a for a in argv if not a.startswith("--")]
@@ -29,15 +60,13 @@ def main(argv):
     results, t_all = [], time.time()
     for name in names:
         t0 = time.time()
-        try:
-            r = subprocess.run([sys.executable, "-m", f"tests.{name}"], cwd=ROOT, env=env, capture_output=True,
-                               text=True, timeout=TIMEOUT)
-            ok, tail = r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()
-            tail = [l for l in tail if "propagateSizeHints" not in l]
-            tail = [l for l in tail if "OK" in l][-1:] or tail[-1:] or [""]     # prefere a linha final de sucesso
-            extra = "" if ok else "\n    " + "\n    ".join(l for l in (r.stdout + r.stderr).strip().splitlines()[-8:])
-        except subprocess.TimeoutExpired:
-            ok, tail, extra = False, ["TEMPO ESGOTADO"], ""
+        code, output = run_test(name, env)
+        ok = code == 0
+        lines = [l for l in output.strip().splitlines() if "propagateSizeHints" not in l]
+        tail = [l for l in lines if "OK" in l][-1:] or lines[-1:] or [""]     # prefere a linha final de sucesso
+        if code is None:
+            tail = ["TEMPO ESGOTADO"]
+        extra = "" if ok else "\n    " + "\n    ".join(lines[-8:])
         results.append((name, ok, time.time() - t0, tail[0][:60], extra))
         print(f"{'OK  ' if ok else 'FALHA'} {name:28s} {results[-1][2]:6.1f}s  {tail[0][:60]}{extra}", flush=True)
     bad = [r for r in results if not r[1]]

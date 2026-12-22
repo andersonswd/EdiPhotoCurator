@@ -5,6 +5,7 @@ import ipaddress
 import json
 import re
 import socket
+import threading
 import time
 from urllib.parse import urlparse
 from pathlib import Path
@@ -144,7 +145,9 @@ def evaluate_with_vlm(rec: dict, url: str, model: str, timeout: int = 45) -> dic
         ],
     }
     # allow_redirects=False: um servidor local não deve poder redirecionar as fotos para outro destino
-    resp = requests.post(url, json=payload, timeout=timeout, allow_redirects=False)
+    # Servidor neste PC/rede local: ignorar o proxy do sistema, senão as fotos passariam por ele.
+    direct = {"http": None, "https": None, "all": None} if endpoint_kind(url)[0] == "local" else None
+    resp = requests.post(url, json=payload, timeout=timeout, allow_redirects=False, proxies=direct)
     if 300 <= resp.status_code < 400:
         raise RuntimeError(f"redirecionamento bloqueado (HTTP {resp.status_code}); use o endereço direto do servidor")
     resp.raise_for_status()
@@ -172,6 +175,27 @@ class VlmTriageWorker(QThread):
     def cancel(self):
         self._cancelled = True
 
+    def _evaluate_cancellable(self, rec):
+        """Faz a requisição numa thread descartável para que cancelar (ou fechar o programa) não espere o
+        servidor responder. -> avaliação | None se cancelado; a resposta atrasada é ignorada."""
+        box, done = {}, threading.Event()
+
+        def job():
+            try:
+                box["ok"] = evaluate_with_vlm(rec, self.url, self.model, timeout=self.timeout)
+            except Exception as exc:
+                box["error"] = exc
+            finally:
+                done.set()
+
+        threading.Thread(target=job, daemon=True, name="vlm-request").start()
+        while not done.wait(0.1):
+            if self._cancelled:
+                return None
+        if "error" in box:
+            raise box["error"]
+        return box["ok"]
+
     def run(self):
         total = len(self.records)
         if not self.allow_external and endpoint_kind(self.url)[0] != "local":
@@ -186,7 +210,10 @@ class VlmTriageWorker(QThread):
             self.progress.emit(idx, total, name)
             try:
                 t0 = time.perf_counter()
-                verdict = evaluate_with_vlm(rec, self.url, self.model, timeout=self.timeout)
+                verdict = self._evaluate_cancellable(rec)
+                if verdict is None:
+                    self.cancelled = True
+                    break
                 verdict["elapsed_s"] = round(time.perf_counter() - t0, 2)   # só medição (tools/timing_report.py)
                 self.item_done.emit(rec["key"], verdict)
             except Exception as exc:

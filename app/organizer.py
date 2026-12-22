@@ -202,6 +202,21 @@ def _finalize_noreplace(tmp, dst):
     os.replace(tmp, dst)
 
 
+def _remove_source(src, dst):
+    """Apaga o original de uma movimentação entre discos. Se não der, desfaz a cópia para a foto não ficar em dois
+    lugares; `dst` só é apagado com o original ainda presente."""
+    try:
+        os.remove(src)
+    except OSError as exc:
+        if not os.path.exists(src):
+            return                          # o original já saiu: a movimentação está completa
+        try:
+            os.remove(dst)
+        except OSError:
+            raise OSError(f"arquivo DUPLICADO: original em {src} e cópia em {dst} ({exc})") from exc
+        raise
+
+
 def transfer(src, dst, mode="move"):
     """Nunca sobrescreve. Retorna 'rename' ou 'copy'."""
     if os.path.exists(dst):
@@ -225,7 +240,7 @@ def transfer(src, dst, mode="move"):
         _silent_remove(tmp)             # não deixa .part órfão (erro, cancelamento, disco cheio)
         raise
     if mode == "move":
-        os.remove(src)          # só depois da cópia conferida e gravada
+        _remove_source(src, dst)    # só depois da cópia conferida e gravada
     return "copy"
 
 
@@ -457,7 +472,7 @@ def execute(plan, progress=None, cancelled=None, db=None, journal_dir=JOURNAL_DI
                 wal.close()                # mantém o .wal (única prova do que foi movido)
             else:
                 wal.discard()              # diário completo gravado: o registro de intenção não é mais necessário
-        failed.sort(key=lambda m: "fora do lugar" not in m)
+        failed.sort(key=lambda m: "fora do lugar" not in m and "DUPLICADO" not in m)
         log.append(f'Concluído: {len(journal["entries"]) - n_stranded} fotos, {len(failed)} falha(s).')
         _log(plan["dest_root"], log)
     return {"done": len(journal["entries"]) - n_stranded, "stranded": n_stranded,

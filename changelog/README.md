@@ -5,6 +5,7 @@ aqui fica a história: o que mudou, por quê e como foi testado.
 
 | Versão | Resumo | Arquivo |
 |---|---|---|
+| 0.13.4 | Confiabilidade: sem duplicata entre discos, cancelar a IA na hora, rede local sem proxy | [CHANGELOG_0_13_4.md](CHANGELOG_0_13_4.md) |
 | 0.13.3 | Correções: sequências, par RAW+JPEG separado, Desfazer depois de cópia | [CHANGELOG_0_13_3.md](CHANGELOG_0_13_3.md) |
 | 0.13.2 | Janela que cabe na tela + saída segura (Sim/Não ao fechar) | [CHANGELOG_0_13_2.md](CHANGELOG_0_13_2.md) |
 | 0.13.1 | Correção: botão "Aplicar sugestões" da Auto-Triagem | [CHANGELOG_0_13_1.md](CHANGELOG_0_13_1.md) |

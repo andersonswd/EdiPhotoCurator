@@ -3,10 +3,6 @@ Varre TODOS os QLabel da janela depois de um fluxo real com nomes hostis. python
 import os
 import sys
 
-if os.name == "nt":     # o Windows não permite < > em nomes de arquivo: o cenário deste teste não pode ser criado
-    print("PLAINTEXT OK (pulado no Windows)")
-    sys.exit(0)
-
 from tests._helpers import HOSTILE_TEXTS, isolate_appdata, wait_until
 
 tmp = isolate_appdata("curator_plain_")
@@ -30,9 +26,12 @@ QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Y
 dialogs.ContentDialog.exec = lambda self: 0
 
 MARK = "boom"
-folder = tmp / "ensaio <i>raw"                       # a própria pasta também é "dado externo"
+# O Windows não permite < > em nomes: os arquivos têm nomes comuns e os nomes hostis entram nos registros em memória.
+HOSTILE_FOLDER = os.name != "nt"
+folder = tmp / ("ensaio <i>raw" if HOSTILE_FOLDER else "ensaio raw")    # a própria pasta também é "dado externo"
+NAMES = {"f1": "<b>boom", "f2": "x<img src=y>boom", "f3": "a&amp;boom"}
 folder.mkdir()
-for i, name in enumerate(["<b>boom", "x<img src=y>boom", "a&amp;boom"], 1):
+for i, name in enumerate(NAMES, 1):
     img = cv2.resize(np.random.default_rng(i).integers(0, 255, (60, 90, 3), dtype=np.uint8), (900, 600),
                      interpolation=cv2.INTER_NEAREST)
     Image.fromarray(img).save(folder / f"{name}.JPG", quality=90)
@@ -58,6 +57,8 @@ win = m.MainWindow(); win.show(); win.resize(1400, 900)
 # ---- 1. pasta com nome hostil + análise real: barra de status, rótulo da pasta, detalhes, lupa
 win.load_folder(str(folder))
 assert len(win.store.scanned) == 3
+for item in win.store.scanned:
+    item["display_name"] = NAMES[item["stem"]]
 win.start_analysis()
 statuses = []
 orig = win._set_status
@@ -65,7 +66,7 @@ win._set_status = lambda t: (statuses.append(t), orig(t))[1]
 wait_until(lambda: win.worker is None)
 assert len(win.store.records_by_key) == 3 and any(MARK in s for s in statuses), statuses
 assert win.status.textFormat() == Qt.TextFormat.PlainText and win.top.folder_label.textFormat() == Qt.TextFormat.PlainText
-assert "<i>raw" in win.top.folder_label.text()                     # aparece literal, como digitado
+assert not HOSTILE_FOLDER or "<i>raw" in win.top.folder_label.text()     # aparece literal, como digitado
 for key in list(win.store.records_by_key):
     win.gallery.select_key(key)
     app.processEvents()

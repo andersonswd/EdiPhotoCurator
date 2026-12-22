@@ -1,4 +1,4 @@
-# Edi Photo Curator 0.13.3
+# Edi Photo Curator 0.13.4
 
 Programa para Windows 11 (Python 3.11 ou 3.12) que cuida do caminho da foto, do cartão até a seleção final:
 **ingere** o cartão com conferência SHA-256, **analisa** (nitidez, olhos, sequências), **sugere** aprovadas/reprovadas

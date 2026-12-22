@@ -1,4 +1,4 @@
-# Arquitetura (0.13.3)
+# Arquitetura (0.13.4)
 
 ## Camadas e regras
 
@@ -48,6 +48,8 @@ decisões individuais, finalizar/desfazer organização, calibrar, fechar.
 | `test_analysis_runner`, `test_analysis_worker` | executor paralelo puro (cancelar, falhas por foto, processo morto), olhos que falham, cache de backends; adaptador Qt |
 | `test_ingest`, `test_ingest_ui` | ingestão (cartão → SSD → backups, verificação, cancelamento) e fluxo completo com o curador |
 | `test_regressions_0133` | sequência com rejeição manual, reversão que falha, Desfazer depois de cópia |
+| `test_confiabilidade_0134` | duplicata entre discos, cancelar a IA, proxy |
+| `test_triage_sequences` | regras de sequência da Auto-Triagem |
 | `test_crash_safety` | queda no meio de mover, `.part` órfão, XMP alterado durante a gravação |
 
 ## Como adicionar algo

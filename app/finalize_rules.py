@@ -172,7 +172,7 @@ def summarize(result: Optional[dict], kind: str = "", dest_root: str = "") -> Su
         if result.get("stranded"):
             note = (f"{result['stranded']} foto(s) ficaram SEPARADAS; use \"Desfazer última organização\" "
                     "depois de liberar os arquivos")
-        elif not any("fora do lugar" in m for m in result["failed"]):
+        elif not any("fora do lugar" in m or "DUPLICADO" in m for m in result["failed"]):
             note = "nada ficou pela metade"
         msg += (f"\n{len(result['failed'])} falha(s)" + (f" ({note})" if note else "") + ":\n"
                 + "\n".join(result["failed"][:8]))

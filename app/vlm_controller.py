@@ -180,7 +180,8 @@ class VlmController(QObject):
         worker, self._worker = self._worker, None
         cancelled = bool(getattr(worker, "cancelled", False)) if worker else False
         failed = len(self._errors)
-        attempted = max(self._attempted, self._succeeded + failed)
+        # a foto interrompida pelo cancelamento não conta como tentativa: entra em "não processadas"
+        attempted = self._succeeded + failed if cancelled else max(self._attempted, self._succeeded + failed)
         db = self.store.db
         db.finish_vlm_run(self._run_id, attempted, self._succeeded, failed, cancelled=cancelled)
 

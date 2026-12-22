@@ -21,7 +21,7 @@ m.ask_confirm = lambda parent, title, text, default_yes=False: (asked.append((ti
 
 win = m.MainWindow()
 win.show()
-assert win.windowTitle().endswith("0.13.3")
+assert win.windowTitle().endswith("0.13.4")
 
 # 1. ocioso: pergunta; "Não" mantém a janela; "Sim" fecha
 answer["v"] = False

@@ -60,7 +60,9 @@ for name in ("main",):                                          # janela: compos
 print("3. dívida de arquitetura (zerada) não voltou; main.py não executa fluxo: OK")
 
 # ---- 4. nenhuma espera síncrona em slot: .wait() só no encerramento do app
-ALLOWED_WAIT = {("main.py", "closeEvent"), ("main.py", "_safe_shutdown"), ("vlm_controller.py", "shutdown")}
+ALLOWED_WAIT = {("main.py", "closeEvent"), ("main.py", "_safe_shutdown"), ("vlm_controller.py", "shutdown"),
+                # roda dentro do VlmTriageWorker (fora da interface): espera em passos de 0,1 s para aceitar cancelar
+                ("vlm_client.py", "_evaluate_cancellable")}
 found = set()
 for f in APP.glob("*.py"):
     tree = ast.parse(f.read_text(encoding="utf-8"))
@@ -70,7 +72,7 @@ for f in APP.glob("*.py"):
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "wait":
                     found.add((f.name, fn.name))
 assert found <= ALLOWED_WAIT, f".wait() fora do encerramento (use QThread.finished): {sorted(found - ALLOWED_WAIT)}"
-print("4. .wait() apenas em closeEvent/shutdown: OK")
+print("4. .wait() apenas no encerramento e na thread da IA: OK")
 
 # ---- 5. as saídas do fluxo que carregam dado externo (nomes, erros, caminhos) usam os helpers PlainText;
 #         (os QMessageBox de calibração têm só texto fixo/números e podem continuar estáticos)

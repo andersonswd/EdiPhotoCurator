@@ -64,7 +64,7 @@ def fit_window_size(avail_w, avail_h, want_w, want_h, fill=0.96):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Edi Photo Curator 0.13.3")
+        self.setWindowTitle("Edi Photo Curator 0.13.4")
         self._fit_initial_size()
         self.setAcceptDrops(True)
         self._init_state()

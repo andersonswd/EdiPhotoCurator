@@ -2,6 +2,7 @@
 python -m tests.test_finalize_rules"""
 import subprocess
 import sys
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,7 +107,7 @@ assert s.ok and not s.organized and "2 sidecars criados, 1 atualizados" in s.tex
 assert "pulados, NÃO alterados:\nu" in s.text and "1 erro(s):\ne" in s.text and "Desfazer última organização" in s.text
 s = summarize({"done": 4, "failed": ["x.jpg: erro"]}, "move", "/dest")
 assert s.ok and s.organized and s.open_folder and "4 fotos organizadas" in s.text and "1 falha(s)" in s.text
-assert s.text.endswith(str(Path("/dest") / "curadoria_log.txt"))
+assert s.text.endswith(os.path.join("/dest", "curadoria_log.txt"))
 s = summarize({"done": 0, "failed": []}, "move", "/dest")
 assert s.ok and not s.organized and s.open_folder                  # nada movido: não relê a pasta, mas oferece abrir
 print("4. resumos: erro, XMP, organizado, nada organizado: OK")

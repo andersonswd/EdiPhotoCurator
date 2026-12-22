@@ -1,6 +1,11 @@
 """Etapa 5 — dado externo (nome de arquivo, EXIF, erro, caminho) nunca é interpretado como HTML.
 Varre TODOS os QLabel da janela depois de um fluxo real com nomes hostis. python -m tests.test_plaintext"""
+import os
 import sys
+
+if os.name == "nt":     # o Windows não permite < > em nomes de arquivo: o cenário deste teste não pode ser criado
+    print("PLAINTEXT OK (pulado no Windows)")
+    sys.exit(0)
 
 from tests._helpers import HOSTILE_TEXTS, isolate_appdata, wait_until
 

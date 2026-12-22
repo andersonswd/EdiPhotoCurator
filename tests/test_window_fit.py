@@ -7,7 +7,7 @@ from tests._helpers import isolate_appdata
 
 isolate_appdata("curator_fit_")
 
-from PySide6.QtWidgets import QApplication, QScrollArea  # noqa: E402
+from PySide6.QtWidgets import QApplication, QScrollArea, QWidget  # noqa: E402
 
 import app.main as m  # noqa: E402
 
@@ -25,7 +25,15 @@ qapp.processEvents()
 base = win.minimumSizeHint()
 
 # 2. o mínimo exigido cabe em telas pequenas (1280x680 de área útil)
-assert base.width() <= 1100 and base.height() <= 600, base
+def wide_widgets():
+    """Só para o erro: quais componentes exigem mais largura (o mais largo primeiro)."""
+    found = [(w.minimumSizeHint().width(), type(w).__name__, w.objectName(), str(getattr(w, "text", lambda: "")())[:40])
+             for w in win.findChildren(QWidget)]
+    rows = "\n".join(str(r) for r in sorted(found, reverse=True)[:6])
+    return f"{qapp.platformName()} | fonte {qapp.font().family()} {qapp.font().pointSize()}pt | {base}\n{rows}"
+
+
+assert base.width() <= 1100 and base.height() <= 600, wide_widgets()
 assert win.top.minimumSizeHint().width() <= 900, win.top.minimumSizeHint()
 print(f"2. tamanho mínimo da janela {base.width()}x{base.height()} (antes 1715x745): OK")
 

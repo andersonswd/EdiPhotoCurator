@@ -1,0 +1,22 @@
+# ambiente e caches
+.venv/
+__pycache__/
+*.py[cod]
+
+# dados do programa e dos ensaios (nunca vão para o GitHub)
+*.sqlite3
+*.sqlite3-*
+*.log
+*.wal
+*.xwal
+curadoria_log.txt
+transacao_log.txt
+checksums_sha256.txt
+
+# fotos, sidecars e pacotes (a única foto versionada é a de teste)
+*.[aA][rR][wW]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[xX][mM][pP]
+*.zip
+!tests/data/face_test.jpg

@@ -1,0 +1,49 @@
+"""Executa TODA a suíte (cada módulo em processo próprio, offscreen, com tempo limite) e resume.
+
+    python -m tests.run_all              # tudo
+    python -m tests.run_all orchestr     # só os que contêm o texto
+    python -m tests.run_all --fast       # pula os mais lentos (análise real em processos)
+Código de saída 0 só se tudo passar. Cada teste continua executável sozinho: python -m tests.<nome>.
+"""
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SLOW = {"smoke_test", "test_timing", "test_analysis_runner"}
+TIMEOUT = 240
+
+
+def discover():
+    names = sorted(p.stem for p in (ROOT / "tests").glob("test_*.py")) + ["smoke_test"]
+    return names
+
+
+def main(argv):
+    fast = "--fast" in argv
+    filters = [a for a in argv if not a.startswith("--")]
+    names = [n for n in discover() if (not filters or any(f in n for f in filters)) and not (fast and n in SLOW)]
+    env = {**os.environ, "QT_QPA_PLATFORM": os.environ.get("QT_QPA_PLATFORM", "offscreen"), "PYTHONUTF8": "1"}
+    results, t_all = [], time.time()
+    for name in names:
+        t0 = time.time()
+        try:
+            r = subprocess.run([sys.executable, "-m", f"tests.{name}"], cwd=ROOT, env=env, capture_output=True,
+                               text=True, timeout=TIMEOUT)
+            ok, tail = r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()
+            tail = [l for l in tail if "propagateSizeHints" not in l]
+            tail = [l for l in tail if "OK" in l][-1:] or tail[-1:] or [""]     # prefere a linha final de sucesso
+            extra = "" if ok else "\n    " + "\n    ".join(l for l in (r.stdout + r.stderr).strip().splitlines()[-8:])
+        except subprocess.TimeoutExpired:
+            ok, tail, extra = False, ["TEMPO ESGOTADO"], ""
+        results.append((name, ok, time.time() - t0, tail[0][:60], extra))
+        print(f"{'OK  ' if ok else 'FALHA'} {name:28s} {results[-1][2]:6.1f}s  {tail[0][:60]}{extra}", flush=True)
+    bad = [r for r in results if not r[1]]
+    print(f"\n{len(results) - len(bad)}/{len(results)} passaram em {time.time() - t_all:.0f}s" + (f"; falharam: {', '.join(r[0] for r in bad)}" if bad else ""))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

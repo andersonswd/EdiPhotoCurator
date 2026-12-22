@@ -1,0 +1,4 @@
+# o Git não converte finais de linha (há testes que comparam arquivos byte a byte)
+* -text
+*.onnx binary
+*.jpg binary

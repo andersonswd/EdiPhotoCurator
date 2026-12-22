@@ -1,0 +1,12 @@
+Modelos de rosto usados para detectar olhos abertos/fechados.
+
+- face_detection_full_range.onnx : BlazeFace (full range), Google MediaPipe, Apache-2.0
+- face_landmark.onnx             : Face Mesh (468 pontos), Google MediaPipe, Apache-2.0
+
+Origem dos arquivos: os modelos .tflite originais vêm empacotados no pacote PyPI
+"face-detection-tflite" (MIT, port do MediaPipe). Foram convertidos para ONNX com:
+
+    python -m tf2onnx.convert --tflite <modelo>.tflite --output <modelo>.onnx --opset 15
+
+O pré e pós-processamento (âncoras SSD, NMS, recorte alinhado pelos olhos) foi
+reimplementado em app/eyes.py seguindo o MediaPipe / fdlite.

@@ -1,11 +1,16 @@
 """0.13.2 — a janela cabe em telas de notebook e NÃO cresce com texto longo (nome de pasta, mensagens).
 Antes: a barra superior exigia ~1700 px de largura mínima (e mais ainda com o nome da pasta) e os painéis laterais ~750 px de
 altura, então o Qt aumentava a janela além da tela. python -m tests.test_window_fit"""
+import os
 import sys
 
 from tests._helpers import isolate_appdata
 
 isolate_appdata("curator_fit_")
+
+# No Windows, o modo "offscreen" não usa as fontes do sistema e infla as larguras: medir com o modo gráfico real.
+if os.name == "nt":
+    os.environ["QT_QPA_PLATFORM"] = "windows"
 
 from PySide6.QtWidgets import QApplication, QScrollArea, QWidget  # noqa: E402
 
